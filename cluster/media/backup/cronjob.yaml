@@ -55,7 +55,7 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: backup
-              image: alpine/k8s:1.37.2
+              image: alpine/k8s:1.37.3
               command:
                 - /bin/bash
                 - -c

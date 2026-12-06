@@ -1,4 +1,4 @@
-# Minecraft server (Project Infinity 0.1, MC 1.20.1 Forge, Java 17) plus an
+# Minecraft server (Data Center in the Sky, MC 1.21.1 NeoForge, Java 21) plus an
 # SFTP sidecar for uploading server files. The server container does not start
 # the server: it idles, and the server is started by hand from a shell.
 apiVersion: apps/v1
@@ -25,7 +25,7 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: server
-          image: eclipse-temurin:17-jre-alpine
+          image: eclipse-temurin:21-jre-alpine
           workingDir: /data
           command: ["sleep", "infinity"]
           stdin: true

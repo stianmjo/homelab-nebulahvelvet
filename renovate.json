@@ -59,7 +59,7 @@
       "semanticCommitScope": "seaweedfs"
     },
     {
-      "description": "The Java major is set by the modpack's Minecraft version (1.20.1 needs 17), so no major bumps",
+      "description": "The Java major is set by the modpack's Minecraft version (1.21.1 needs 21), so no major bumps",
       "matchPackageNames": ["eclipse-temurin"],
       "matchFileNames": ["cluster/minecraft/**"],
       "matchUpdateTypes": ["major"],

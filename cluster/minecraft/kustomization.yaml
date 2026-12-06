@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - externalsecret.yaml
+  - configmap-tools.yaml
   - pvc.yaml
   - deployment.yaml
   - service.yaml

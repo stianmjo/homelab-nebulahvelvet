@@ -1,10 +1,12 @@
 # Minecraft server (Data Center in the Sky, MC 1.21.1 NeoForge, Java 21) plus an
-# SFTP sidecar for uploading server files. The server container does not start
-# the server: it idles, and the server is started by hand from a shell.
+# SFTP sidecar for uploading server files. The server container runs
+# /data/start.sh as its main process when it exists and is executable, and idles
+# otherwise. A shell in the server container opens a menu (console, log, shell);
+# scripts in ConfigMap minecraft-tools.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: minecraft
+  name: datacenter-in-the-sky
   namespace: minecraft
 spec:
   replicas: 1
@@ -27,9 +29,7 @@ spec:
         - name: server
           image: eclipse-temurin:21-jre-alpine
           workingDir: /data
-          command: ["sleep", "infinity"]
-          stdin: true
-          tty: true
+          command: ["sh", "/opt/mc/entrypoint"]
           ports:
             - name: minecraft
               containerPort: 25565
@@ -37,6 +37,17 @@ spec:
           env:
             - name: TZ
               value: Europe/Oslo
+            - name: PATH
+              value: /opt/mc:/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+            - name: ENV   # sourced by interactive sh: opens the menu
+              value: /opt/mc/profile
+          # Rollout, restart or delete: send "stop" (saves the world, disconnects
+          # players) and wait for java to exit, before the kubelet sends SIGTERM.
+          # Bounded by terminationGracePeriodSeconds (120).
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "/opt/mc/shutdown"]
           securityContext:
             runAsUser: 1000
             runAsGroup: 1000
@@ -50,6 +61,9 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+            - name: tools
+              mountPath: /opt/mc
+              readOnly: true
         # linuxserver image: starts as root and drops to PUID/PGID 1000.
         # /config on the PVC keeps the SSH host keys across restarts.
         - name: sftp
@@ -87,6 +101,10 @@ spec:
               mountPath: /config
               subPath: .sftp
       volumes:
+        - name: tools
+          configMap:
+            name: minecraft-tools
+            defaultMode: 0755
         - name: data
           persistentVolumeClaim:
             claimName: minecraft-data

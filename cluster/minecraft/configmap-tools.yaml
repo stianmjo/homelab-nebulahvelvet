@@ -1,0 +1,78 @@
+# Scripts for the server container, mounted at /opt/mc (on PATH).
+#   entrypoint: container command. Runs /data/start.sh (exec java ...) with stdin
+#               from the FIFO /tmp/console.in, or idles when start.sh is missing
+#               or not executable.
+#   profile:    sourced by every interactive sh (ENV), opens the menu once.
+#   menu:       1 console, 2 log, 3 shell, q quit.
+#   console:    follows the server log and writes typed lines to the FIFO.
+#   shutdown:   preStop hook. Sends "stop" and waits for java to exit.
+# A ConfigMap change needs a pod restart to take effect.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: minecraft-tools
+  namespace: minecraft
+data:
+  entrypoint: |
+    #!/bin/sh
+    cd /data
+    if [ ! -x ./start.sh ]; then
+      echo 'no executable /data/start.sh, idling'
+      exec sleep infinity
+    fi
+    rm -f /tmp/console.in
+    mkfifo /tmp/console.in
+    # Read-write open: never blocks and never hits EOF, so the server keeps its stdin.
+    exec 3<>/tmp/console.in
+    exec ./start.sh <&3 3<&-
+
+  profile: |
+    if [ -z "$MC_MENU_SHOWN" ]; then
+      export MC_MENU_SHOWN=1
+      menu || exit 0
+    fi
+
+  menu: |
+    #!/bin/sh
+    # Exit 0: drop to the shell. Exit 1: close the session.
+    trap 'true' INT
+    while :; do
+      if pgrep -x java >/dev/null; then state="running"; else state="stopped"; fi
+      clear
+      echo "Data Center in the Sky  [$state]"
+      echo
+      echo "  1) console   live log + server commands"
+      echo "  2) log       live log only"
+      echo "  3) shell"
+      echo "  q) quit"
+      echo
+      printf '> '
+      read -r choice || exit 1
+      case "$choice" in
+        1) console ;;
+        2) tail -n 40 -f /data/logs/latest.log ;;
+        3) echo "Type 'menu' to come back."; exit 0 ;;
+        q|Q) exit 1 ;;
+      esac
+    done
+
+  console: |
+    #!/bin/sh
+    if [ ! -p /tmp/console.in ] || ! pgrep -x java >/dev/null; then
+      echo "Server is not running."; sleep 2; exit 1
+    fi
+    tail -n 30 -f /data/logs/latest.log &
+    tailpid=$!
+    trap 'kill $tailpid 2>/dev/null; exit 0' INT TERM EXIT
+    echo "--- console: type a command (list, say hi, whitelist add <name>, stop)."
+    echo "--- Ctrl-C or 'exit' leaves; the server keeps running. 'stop' restarts the pod's server."
+    while IFS= read -r line; do
+      [ "$line" = "exit" ] && break
+      [ -n "$line" ] && printf '%s\n' "$line" > /tmp/console.in
+    done
+
+  shutdown: |
+    #!/bin/sh
+    pgrep -x java >/dev/null || exit 0
+    [ -p /tmp/console.in ] && printf 'stop\n' > /tmp/console.in
+    while pgrep -x java >/dev/null; do sleep 1; done

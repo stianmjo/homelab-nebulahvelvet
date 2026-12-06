@@ -1,10 +1,11 @@
 # Minecraft server (Data Center in the Sky, MC 1.21.1 NeoForge, Java 21) plus an
-# SFTP sidecar for uploading server files. The server container does not start
-# the server: it idles, and the server is started by hand from a shell.
+# SFTP sidecar for uploading server files. The server container runs
+# /data/start.sh as its main process when it exists and is executable, and idles
+# otherwise. Console: kubectl attach -i (no tty, so Ctrl-C only ends the attach).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: minecraft
+  name: datacenter-in-the-sky
   namespace: minecraft
 spec:
   replicas: 1
@@ -27,9 +28,11 @@ spec:
         - name: server
           image: eclipse-temurin:21-jre-alpine
           workingDir: /data
-          command: ["sleep", "infinity"]
+          command:
+            - sh
+            - -c
+            - cd /data && if [ -x ./start.sh ]; then exec ./start.sh; else echo 'no start.sh, idling'; exec sleep infinity; fi
           stdin: true
-          tty: true
           ports:
             - name: minecraft
               containerPort: 25565

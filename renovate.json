@@ -57,6 +57,19 @@
       "matchFileNames": ["cluster/seaweedfs/**"],
       "groupName": "seaweedfs",
       "semanticCommitScope": "seaweedfs"
+    },
+    {
+      "description": "The Java major is set by the modpack's Minecraft version (1.20.1 needs 17), so no major bumps",
+      "matchPackageNames": ["eclipse-temurin"],
+      "matchFileNames": ["cluster/minecraft/**"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "openssh-server tags carry an underscore (10.3_p1-r2-ls245), which the version-like Docker tag rule rejects",
+      "matchPackageNames": ["lscr.io/linuxserver/openssh-server"],
+      "allowedVersions": "/^[0-9]+\\.[0-9]+_p[0-9]+-r[0-9]+-ls[0-9]+$/",
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)_p(?<patch>\\d+)-r(?<build>\\d+)-ls(?<revision>\\d+)$"
     }
   ],
   "hostRules": [

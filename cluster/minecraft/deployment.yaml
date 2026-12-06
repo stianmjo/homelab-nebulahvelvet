@@ -1,0 +1,92 @@
+# Minecraft server (Project Infinity 0.1, MC 1.20.1 Forge, Java 17) plus an
+# SFTP sidecar for uploading server files. The server container does not start
+# the server: it idles, and the server is started by hand from a shell.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: minecraft
+  namespace: minecraft
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate   # RWO data PVC
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: minecraft
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: minecraft
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 120   # world save on SIGTERM
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: server
+          image: eclipse-temurin:17-jre-alpine
+          workingDir: /data
+          command: ["sleep", "infinity"]
+          stdin: true
+          tty: true
+          ports:
+            - name: minecraft
+              containerPort: 25565
+              protocol: TCP
+          env:
+            - name: TZ
+              value: Europe/Oslo
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+          resources:
+            requests:
+              cpu: "1"
+              memory: 4Gi
+            limits:
+              memory: 10Gi   # ~2Gi above -Xmx8G
+          volumeMounts:
+            - name: data
+              mountPath: /data
+        # linuxserver image: starts as root and drops to PUID/PGID 1000.
+        # /config on the PVC keeps the SSH host keys across restarts.
+        - name: sftp
+          image: lscr.io/linuxserver/openssh-server:10.3_p1-r2-ls245
+          ports:
+            - name: sftp
+              containerPort: 2222
+              protocol: TCP
+          env:
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: TZ
+              value: Europe/Oslo
+            - name: USER_NAME
+              value: mj
+            - name: PASSWORD_ACCESS
+              value: "true"
+            - name: USER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: minecraft-sftp
+                  key: USER_PASSWORD
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: data
+              mountPath: /config
+              subPath: .sftp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: minecraft-data

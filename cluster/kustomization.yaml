@@ -21,4 +21,5 @@ resources:
 #  - splunk
   - hadelandraas
   - gods-eye
+  - minecraft
   - default

@@ -51,7 +51,7 @@ spec:
                   mountPath: /backup
           containers:
             - name: upload
-              image: amazon/aws-cli:2.43.2
+              image: amazon/aws-cli:2.43.3
               command:
                 - sh
                 - -c

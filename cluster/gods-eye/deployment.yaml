@@ -31,7 +31,7 @@ spec:
         # Shallow fetch of exactly one commit into the empty /app.
         # safe.directory: the emptyDir is owned by root, git runs as 1000.
         - name: fetch
-          image: alpine/git:v2.54.1
+          image: alpine/git:v2.56.1
           command: ["sh", "-ec"]
           args:
             - |

@@ -22,7 +22,7 @@ spec:
           restartPolicy: Never
           containers:
             - name: renovate
-              image: ghcr.io/renovatebot/renovate:45.16.3
+              image: ghcr.io/renovatebot/renovate:45.20.1
               resources:
                 requests:
                   memory: "512Mi"

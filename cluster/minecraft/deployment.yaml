@@ -67,7 +67,7 @@ spec:
         # linuxserver image: starts as root and drops to PUID/PGID 1000.
         # /config on the PVC keeps the SSH host keys across restarts.
         - name: sftp
-          image: lscr.io/linuxserver/openssh-server:10.3_p1-r2-ls245
+          image: lscr.io/linuxserver/openssh-server:10.3_p1-r2-ls246
           ports:
             - name: sftp
               containerPort: 2222

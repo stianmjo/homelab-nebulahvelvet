@@ -4,7 +4,7 @@ metadata:
   name: sw
   namespace: seaweedfs
 spec:
-  image: chrislusf/seaweedfs:4.56
+  image: chrislusf/seaweedfs:4.57
   volumeServerDiskCount: 1
 
   master:

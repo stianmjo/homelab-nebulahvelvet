@@ -80,7 +80,7 @@ spec:
         fail2ban:
           moduleName: github.com/tomMoulard/fail2ban
           # renovate: datasource=github-tags depName=tomMoulard/fail2ban
-          version: v0.11.0
+          version: v0.11.1
 
     additionalArguments:
       - "--api.insecure=true"

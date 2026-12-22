@@ -1,13 +1,10 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
+# Shared by all servers: namespace, SFTP password, namespace default-deny.
 resources:
   - namespace.yaml
   - externalsecret.yaml
-  - configmap-tools.yaml
-  - pvc.yaml
-  - deployment.yaml
-  - service.yaml
   - networkpolicy.yaml
   # - curseforge-externalsecret.yaml   # turn on when the item exists in Proton Pass
   - servers/project-infinity

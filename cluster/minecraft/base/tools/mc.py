@@ -1736,7 +1736,9 @@ def menu():
         if broken:
             out("  ! An update or restore was interrupted. Choose r to repair it.\n")
         elif not installed:
-            out("  Upload the server pack zip to the UPDATE folder over SFTP, then choose 4.\n")
+            here = dropped()
+            out(f"  In UPDATE: {here[0].name}. Choose 4 to install it.\n" if here else
+                "  Upload the server pack zip to the UPDATE folder over SFTP, then choose 4.\n")
         elif not PACK.exists():
             out("  The files in /data are not set up yet, choose 4.\n")
         elif here := dropped():

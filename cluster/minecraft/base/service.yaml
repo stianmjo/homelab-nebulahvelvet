@@ -1,0 +1,22 @@
+# One IP per server. Forward only 25565 in UniFi, SFTP stays LAN only.
+apiVersion: v1
+kind: Service
+metadata:
+  name: server
+  namespace: minecraft
+  annotations:
+    metallb.io/loadBalancerIPs: "0.0.0.0"   # set in servers/<name>
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Cluster
+  selector:
+    app.kubernetes.io/name: minecraft-server
+  ports:
+    - name: minecraft
+      port: 25565
+      targetPort: 25565
+      protocol: TCP
+    - name: sftp
+      port: 22
+      targetPort: 2222
+      protocol: TCP

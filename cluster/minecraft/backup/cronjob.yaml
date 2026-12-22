@@ -1,0 +1,84 @@
+# Runs "mc backup --auto" in the manager container: says BACKUP started, saves the
+# world, zips world and settings to /backups, says BACKUP completed.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: backup
+  namespace: minecraft
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: backup
+  namespace: minecraft
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: backup
+  namespace: minecraft
+subjects:
+  - kind: ServiceAccount
+    name: backup
+    namespace: minecraft
+roleRef:
+  kind: Role
+  name: backup
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+  namespace: minecraft
+spec:
+  schedule: "0 5 * * *"   # daily at 05:00
+  timeZone: Europe/Oslo
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      ttlSecondsAfterFinished: 86400
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: minecraft-backup
+        spec:
+          serviceAccountName: backup
+          restartPolicy: Never
+          containers:
+            - name: backup
+              image: alpine/k8s:1.38.0
+              env:
+                - name: NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+                - name: INSTANCE   # set by the labels in servers/<name>
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.labels['app.kubernetes.io/instance']
+              command:
+                - /bin/bash
+                - -c
+                - |
+                  set -euo pipefail
+                  pod=$(kubectl get pods -n "$NAMESPACE" \
+                    -l "app.kubernetes.io/name=minecraft-server,app.kubernetes.io/instance=$INSTANCE" \
+                    --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}')
+                  kubectl exec -n "$NAMESPACE" "$pod" -c manager -- mc backup --auto
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi

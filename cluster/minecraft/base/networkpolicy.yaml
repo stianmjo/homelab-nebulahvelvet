@@ -1,0 +1,22 @@
+# Adds this server's ports to the namespace default-deny in ../networkpolicy.yaml.
+# Not narrowed by source: externalTrafficPolicy Cluster hides the client address.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-minecraft
+  namespace: minecraft
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: minecraft-server
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: TCP
+          port: 25565
+        - protocol: TCP
+          port: 2222

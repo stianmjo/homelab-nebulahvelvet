@@ -1,0 +1,27 @@
+# Server files and world. Retain: the world survives a deleted PVC.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data
+  namespace: minecraft
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn-retain
+  resources:
+    requests:
+      storage: 30Gi
+---
+# Backup zips on Odin.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backups
+  namespace: minecraft
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: nfs-odin
+  resources:
+    requests:
+      storage: 50Gi

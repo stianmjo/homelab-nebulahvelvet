@@ -1,0 +1,6 @@
+# Optional scheduled backup. Listed under resources in servers/<name>.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - cronjob.yaml

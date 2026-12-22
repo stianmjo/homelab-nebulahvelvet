@@ -1,0 +1,8 @@
+# Sourced by every interactive shell. In the manager container it opens the menu once.
+if ! command -v python3 >/dev/null; then
+  echo "This is the Java container. The menu is in the container called manager."
+elif [ -t 0 ] && [ -z "$MC_MENU" ]; then
+  export MC_MENU=1
+  mc || exit 0
+fi
+PS1='$PWD $ '

@@ -1,0 +1,159 @@
+# One modded Minecraft server.
+#   manager: the mc tool (menu, install, update, backup). Shell in here.
+#   server:  Java. Idles until a server is installed and started from the menu.
+#   sftp:    file access to /data.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: server
+  namespace: minecraft
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate   # RWO data PVC
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: minecraft-server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: minecraft-server
+      annotations:
+        kubectl.kubernetes.io/default-container: manager
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 180   # world save, see supervisor.sh
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      # No readiness probe: an empty or stopped server would drop out of the
+      # Service, and SFTP with it.
+      containers:
+        - name: manager
+          image: python:3.15-slim
+          workingDir: /data
+          command: ["sh", "-c", "trap 'exit 0' TERM; mc init; sleep infinity & wait"]
+          env:
+            - name: TZ
+              value: Europe/Oslo
+            - name: PATH
+              value: /opt/mc:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+            - name: HOME   # bash reads .bashrc here, sh reads ENV: both open the menu
+              value: /opt/mc
+            - name: ENV
+              value: /opt/mc/.bashrc
+          envFrom:
+            - configMapRef:
+                name: settings
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: backups
+              mountPath: /backups
+            - name: run
+              mountPath: /run/mc
+            - name: tools
+              mountPath: /opt/mc
+              readOnly: true
+            - name: curseforge
+              mountPath: /run/secrets/curseforge
+              readOnly: true
+        - name: server
+          image: eclipse-temurin:21-jre-alpine   # Java version: newTag in servers/<name>
+          workingDir: /data
+          command: ["sh", "/opt/mc/supervisor"]
+          ports:
+            - name: minecraft
+              containerPort: 25565
+              protocol: TCP
+          env:
+            - name: TZ
+              value: Europe/Oslo
+            - name: ENV   # a shell here points to the manager container
+              value: /opt/mc/.bashrc
+          envFrom:
+            - configMapRef:
+                name: settings
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+          resources:
+            requests:
+              cpu: "1"
+              memory: 4Gi
+            limits:
+              memory: 10Gi   # MEMORY + 2Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: run
+              mountPath: /run/mc
+            - name: tools
+              mountPath: /opt/mc
+              readOnly: true
+        # linuxserver image: starts as root and drops to PUID/PGID 1000.
+        # /config on the PVC keeps the SSH host keys across restarts.
+        - name: sftp
+          image: lscr.io/linuxserver/openssh-server:10.3_p1-r2-ls247
+          ports:
+            - name: sftp
+              containerPort: 2222
+              protocol: TCP
+          env:
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: TZ
+              value: Europe/Oslo
+            - name: USER_NAME
+              value: mj
+            - name: PASSWORD_ACCESS
+              value: "true"
+            - name: USER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: minecraft-sftp   # shared by all servers, ../externalsecret.yaml
+                  key: USER_PASSWORD
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: data
+              mountPath: /config
+              subPath: .sftp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: data
+        - name: backups
+          persistentVolumeClaim:
+            claimName: backups
+        - name: run
+          emptyDir: {}
+        - name: tools
+          configMap:
+            name: tools
+            defaultMode: 0755
+        - name: curseforge
+          secret:
+            secretName: curseforge-api   # shared, ../curseforge-externalsecret.yaml
+            optional: true               # without it: upload the zip over SFTP

@@ -9,3 +9,5 @@ resources:
   - deployment.yaml
   - service.yaml
   - networkpolicy.yaml
+  # - curseforge-externalsecret.yaml   # turn on when the item exists in Proton Pass
+  - servers/project-infinity

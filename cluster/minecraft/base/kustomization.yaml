@@ -1,0 +1,31 @@
+# Shared by all servers. Nothing here is specific to one server: the values are
+# set in servers/<name>/kustomization.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - deployment.yaml
+  - service.yaml
+  - pvc.yaml
+  - networkpolicy.yaml
+
+configMapGenerator:
+  # Defaults. A changed setting restarts the server.
+  - name: settings
+    namespace: minecraft
+    literals:
+      - SERVER_NAME=Minecraft
+      - MEMORY=8G
+      - CURSEFORGE_PROJECT=
+      - BACKUP_KEEP=5
+      - PACK_OWNED=config/ftbquests
+  # No hash: a changed script does not restart the servers. mc is live after
+  # about a minute, supervisor.sh after the next pod restart.
+  - name: tools
+    namespace: minecraft
+    files:
+      - mc=tools/mc.py
+      - supervisor=tools/supervisor.sh
+      - .bashrc=tools/bashrc
+    options:
+      disableNameSuffixHash: true

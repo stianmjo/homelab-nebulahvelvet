@@ -1,0 +1,79 @@
+# New Minecraft server: copy this folder to cluster/minecraft/servers/<name>/, change
+# the lines marked CHANGE and add servers/<name> to cluster/minecraft/kustomization.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namePrefix: my-server-   # CHANGE: name of the server, with a dash at the end
+
+resources:
+  - ../../base
+  - ../../backup   # scheduled backup, remove this line to turn it off
+
+labels:
+  - includeSelectors: true
+    pairs:
+      app.kubernetes.io/instance: my-server   # CHANGE: same name, no dash
+
+images:
+  - name: eclipse-temurin
+    newTag: 21-jre-alpine   # CHANGE: Minecraft 1.18 to 1.20.4 = 17, 1.20.5 to 1.21.x = 21
+
+configMapGenerator:
+  - name: settings
+    namespace: minecraft
+    behavior: merge
+    literals:
+      - SERVER_NAME=My Server   # CHANGE: shown in the menu
+      - MEMORY=8G   # CHANGE: Java heap, set the memory limit below 2Gi higher
+      - CURSEFORGE_PROJECT=   # CHANGE: project ID on the CurseForge page, empty = SFTP only
+      - BACKUP_KEEP=5   # CHANGE: how many backups to keep of each type
+
+patches:
+  - target:
+      kind: Service
+      name: server
+    patch: |-
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: server
+        annotations:
+          metallb.io/loadBalancerIPs: "10.0.2.86"   # CHANGE: free IP in 10.0.2.80-90
+  - target:
+      kind: Deployment
+      name: server
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: server
+      spec:
+        template:
+          spec:
+            containers:
+              - name: server
+                resources:
+                  limits:
+                    memory: 10Gi   # CHANGE: MEMORY + 2Gi
+  - target:
+      kind: PersistentVolumeClaim
+      name: data
+    patch: |-
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+      spec:
+        resources:
+          requests:
+            storage: 30Gi   # CHANGE: disk for server files and world
+  - target:
+      kind: CronJob
+      name: backup
+    patch: |-
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: backup
+      spec:
+        schedule: "0 5 * * *"   # CHANGE: when to back up, Oslo time

@@ -16,7 +16,7 @@ labels:
 
 images:
   - name: eclipse-temurin
-    newTag: 21-jre-alpine   # CHANGE: Minecraft 1.18 to 1.20.4 = 17, 1.20.5 to 1.21.x = 21
+    newTag: 27-jre-alpine   # CHANGE: Minecraft 1.18 to 1.20.4 = 17, 1.20.5 to 1.21.x = 21
 
 configMapGenerator:
   - name: settings

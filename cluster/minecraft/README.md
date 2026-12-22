@@ -1,7 +1,7 @@
 # Minecraft servers
 
-`base/` is shared by all servers and `servers/<name>/` holds the values for one. The older
-Data Center in the Sky manifests in this folder are separate and unchanged.
+`base/` is shared by all servers and `servers/<name>/` holds the values for one. The files in this
+folder (namespace, SFTP password, default-deny) are shared too.
 
 ## New server
 

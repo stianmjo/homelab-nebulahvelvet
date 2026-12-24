@@ -5,3 +5,4 @@ resources:
   - cronjob.yaml
   - rbac.yaml
   - configmap.yaml
+  - networkpolicy.yaml

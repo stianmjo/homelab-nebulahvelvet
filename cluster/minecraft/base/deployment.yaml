@@ -24,6 +24,8 @@ spec:
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 180   # world save, see supervisor.sh
       securityContext:
+        seccompProfile:
+          type: RuntimeDefault
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
       # No readiness probe: an empty or stopped server would drop out of the
@@ -50,6 +52,8 @@ spec:
             runAsGroup: 1000
             runAsNonRoot: true
             allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           resources:
             requests:
               cpu: 10m
@@ -90,6 +94,8 @@ spec:
             runAsGroup: 1000
             runAsNonRoot: true
             allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           resources:
             requests:
               cpu: "1"
@@ -128,6 +134,12 @@ spec:
                 secretKeyRef:
                   name: minecraft-sftp   # shared by all servers, ../externalsecret.yaml
                   key: USER_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              # What its root init needs to prepare /config, start sshd as mj and stop cleanly
+              add: ["CHOWN", "DAC_OVERRIDE", "FOWNER", "KILL", "SETGID", "SETUID", "SYS_CHROOT"]
           resources:
             requests:
               cpu: 10m

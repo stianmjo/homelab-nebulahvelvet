@@ -21,7 +21,7 @@ spec:
 
     serviceAccount:
       create: true
-      automount: true
+      automount: false   # Jellyfin never calls the Kubernetes API
       annotations: {}
       name: ""
 

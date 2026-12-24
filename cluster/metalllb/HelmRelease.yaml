@@ -24,15 +24,3 @@ spec:
     crds: CreateReplace
     remediation:
       retries: 3
-
-  values:
-    prometheus:
-      podMonitor:
-        enabled: true
-      namespace: monitoring
-      serviceAccount: kube-prometheus-stack-prometheus
-
-    frr-k8s:
-      prometheus:
-        serviceMonitor:
-          enabled: true

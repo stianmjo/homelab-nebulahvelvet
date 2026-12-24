@@ -1,5 +1,5 @@
-# Ingress: traefik-internal only, on the app port. Egress stays open (git, npm,
-# OpenSky, FIRMS, Cesium, map tiles, BarentsWatch).
+# Ingress: traefik-internal only, on the app port. Egress: internet (git, npm,
+# OpenSky, FIRMS, Cesium, map tiles, BarentsWatch), no private ranges.
 # kubelet probes are root-owned node traffic and always allowed by kube-network-policies.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -43,3 +43,56 @@ spec:
       ports:
         - protocol: TCP
           port: 4173
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-egress
+  namespace: gods-eye
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress-dns
+  namespace: gods-eye
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress-internet
+  namespace: gods-eye
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8       # LAN, HOMELAB, pods, services
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10    # CGNAT (Tailscale and the like)
+              - 169.254.0.0/16   # link-local

@@ -1,5 +1,6 @@
 # Adds this server's ports to the namespace default-deny in ../networkpolicy.yaml.
-# Not narrowed by source: externalTrafficPolicy Cluster hides the client address.
+# The game port is open to everyone, SFTP only to the LAN. That needs the real client
+# address, so the Service must stay on externalTrafficPolicy Local.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -18,5 +19,13 @@ spec:
       ports:
         - protocol: TCP
           port: 25565
+    - from:   # same ranges as the lan-only middlewares
+        - ipBlock:
+            cidr: 10.0.1.0/24
+        - ipBlock:
+            cidr: 10.0.2.0/24
+        - ipBlock:
+            cidr: 10.0.6.0/24   # NebulaVPN (WireGuard)
+      ports:
         - protocol: TCP
           port: 2222

@@ -39,7 +39,7 @@ spec:
         enabled: true
         ingressClass: traefik-internal
         # Collision-safe generated names (e.g. media_sonarr_0). Changes the router/
-        # service labels in metrics; nothing references the legacy names.
+        # service labels; nothing references the legacy names.
         safeNaming: true
 
     ingressClass:
@@ -115,28 +115,6 @@ spec:
         port: 8080
         expose:
           default: false
-
-      # Metrics entrypoint (Prometheus exporter listens here). Port 9100 is the
-      # chart default. expose.default: false keeps 9100 OFF the LoadBalancer —
-      # the ServiceMonitor scrapes the pod directly, so no need to publish it.
-      metrics:
-        port: 9100
-        expose:
-          default: false
-        exposedPort: 9100
-        protocol: TCP
-
-    # Prometheus metrics — TOP-LEVEL key under values (NOT under ports).
-    # This was the schema error: the block had been nested under ports.traefik.
-    metrics:
-      prometheus:
-        addRoutersLabels: true       # per-route (Host) metrics — off by default
-        service:
-          enabled: true              # creates the metrics Service
-        serviceMonitor:
-          enabled: true              # creates the ServiceMonitor CRD
-          interval: 30s
-          # no namespace: — let it sit beside the Service in traefik-internal.
 
     ingressRoute:
       dashboard:

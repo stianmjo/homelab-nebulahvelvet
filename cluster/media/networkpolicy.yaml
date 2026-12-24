@@ -215,7 +215,11 @@ metadata:
   name: allow-egress-dns-and-same-namespace
   namespace: media
 spec:
-  podSelector: {}
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: NotIn   # Jellyfin has its own, tighter policy (jellyfin-egress)
+        values: [jellyfin]
   policyTypes:
     - Egress
   egress:
@@ -243,8 +247,8 @@ spec:
   podSelector: 
     matchExpressions:
       - key: app.kubernetes.io/name
-        operator: NotIn   # the VPN-only apps must not get direct internet
-        values: [sonarr, radarr, bazarr, prowlarr, flaresolverr]
+        operator: NotIn   # the VPN-only apps must not get direct internet; Jellyfin: jellyfin-egress
+        values: [sonarr, radarr, bazarr, prowlarr, flaresolverr, jellyfin]
   policyTypes:
     - Egress
   egress:
@@ -257,6 +261,47 @@ spec:
                   - 192.168.0.0/16
                   - 100.64.0.0/10    # CGNAT (Tailscale and the like)
                   - 169.254.0.0/16   # link-local
+---
+# Jellyfin is internet-facing, so it gets DNS and public HTTPS (metadata, plugins,
+# SSO via auth.nebulahvelvet.no) and nothing else: no LAN, API server or other
+# pods, media included. Policies are additive, so the broader egress allows above
+# must keep excluding it. Media is NFS mounted by the node, not by the pod.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: jellyfin-egress
+  namespace: media
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: jellyfin
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+                  - 10.0.0.0/8       # LAN, HOMELAB, pods, services
+                  - 172.16.0.0/12
+                  - 192.168.0.0/16
+                  - 100.64.0.0/10    # CGNAT (Tailscale and the like)
+                  - 169.254.0.0/16   # link-local
+      ports:
+        - protocol: TCP
+          port: 443
 ---
 # arr-backup copies app backups with kubectl exec/cp.
 apiVersion: networking.k8s.io/v1

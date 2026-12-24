@@ -3,4 +3,5 @@ kind: Kustomization
 
 resources:
   - cronjob.yaml
+  - exec-policy.yaml
   - pvc.yaml

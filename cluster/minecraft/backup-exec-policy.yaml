@@ -1,0 +1,42 @@
+# The backup Role can exec into any pod in minecraft, and RBAC cannot narrow that:
+# resourceNames needs exact names, and Deployment pod names are random. This policy
+# does it for every server: <name>-backup may only run "mc backup --auto" in the
+# manager container of <name>-server.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: minecraft-backup-exec
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: minecraft
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CONNECT"]
+        resources: ["pods/exec"]
+  matchConditions:
+    - name: only-service-accounts
+      expression: request.userInfo.username.startsWith('system:serviceaccount:minecraft:')
+  variables:
+    - name: account
+      expression: request.userInfo.username.split(':')[3]
+  validations:
+    - expression: >-
+        variables.account.endsWith('-backup') &&
+        request.name.matches('^' + variables.account.replace('-backup', '-server') + '-[a-z0-9]+-[a-z0-9]+$')
+      message: a backup job may only exec into its own server
+    - expression: has(object.container) && object.container == 'manager'
+      message: a backup job may only exec into the manager container
+    - expression: object.command == ['mc', 'backup', '--auto']
+      message: a backup job may only run mc backup --auto
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: minecraft-backup-exec
+spec:
+  policyName: minecraft-backup-exec
+  validationActions: ["Deny"]

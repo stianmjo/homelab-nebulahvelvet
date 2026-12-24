@@ -16,6 +16,7 @@ spec:
       backoffLimit: 2
       template:
         spec:
+          automountServiceAccountToken: false   # never talks to the Kubernetes API
           restartPolicy: Never
           containers:
             - name: dispatch

@@ -32,6 +32,10 @@ spec:
 
     server:
       replicas: 2
+      # The server never talks to the Kubernetes API (the worker does). The chart
+      # only applies the automount key when serviceAccountName is set.
+      serviceAccountName: default
+      automountServiceAccountToken: false
 
     worker:
       replicas: 2

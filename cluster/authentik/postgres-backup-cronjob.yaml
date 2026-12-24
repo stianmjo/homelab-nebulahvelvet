@@ -16,6 +16,7 @@ spec:
           labels:
             app: authentik-postgres-dump   # selected by its egress NetworkPolicy
         spec:
+          automountServiceAccountToken: false   # never talks to the Kubernetes API
           # Never: failed pods (and their logs) are kept for the failed job
           restartPolicy: Never
           volumes:

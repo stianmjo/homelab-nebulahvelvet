@@ -17,7 +17,6 @@ resources:
   - authentik
   - apt-scanner
   - external-secrets
-#  - monitoring
 #  - splunk
   - hadelandraas
   - gods-eye

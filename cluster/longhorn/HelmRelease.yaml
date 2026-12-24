@@ -21,9 +21,3 @@ spec:
   upgrade:
     remediation:
       retries: 3
-
-  values:
-    metrics:
-      serviceMonitor:
-        enabled: true
-        interval: 30s

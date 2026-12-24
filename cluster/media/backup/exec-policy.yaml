@@ -1,0 +1,35 @@
+# The arr-backup Role can exec into any pod in media, and RBAC cannot narrow that:
+# resourceNames needs exact names, and Deployment pod names are random. This policy
+# does it: only the pods the job backs up, and not the gluetun container, which
+# holds the VPN credentials. A new app in cronjob.yaml must be added here too.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: arr-backup-exec
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: media
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CONNECT"]
+        resources: ["pods/exec"]
+  matchConditions:
+    - name: only-arr-backup
+      expression: request.userInfo.username == 'system:serviceaccount:media:arr-backup'
+  validations:
+    - expression: request.name.matches('^(sonarr|radarr|prowlarr|bazarr|jellyfin|qbittorrent)-[a-z0-9]+-[a-z0-9]+$')
+      message: arr-backup may only exec into the apps it backs up
+    - expression: "!request.name.startsWith('qbittorrent-') || (has(object.container) && object.container == 'app')"
+      message: arr-backup may only exec into the app container of qbittorrent
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: arr-backup-exec
+spec:
+  policyName: arr-backup-exec
+  validationActions: ["Deny"]

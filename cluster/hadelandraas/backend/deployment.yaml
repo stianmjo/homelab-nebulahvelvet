@@ -19,6 +19,7 @@ spec:
       labels:
         app: hadelandraas-backend
     spec:
+      automountServiceAccountToken: false   # never talks to the Kubernetes API
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001

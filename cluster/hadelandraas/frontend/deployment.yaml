@@ -15,6 +15,7 @@ spec:
       labels:
         app: hadelandraas
     spec:
+      automountServiceAccountToken: false   # never talks to the Kubernetes API
       securityContext:
         # Shared group for git-sync (uid 65533), the site emptyDir and the token Secret.
         fsGroup: 65533

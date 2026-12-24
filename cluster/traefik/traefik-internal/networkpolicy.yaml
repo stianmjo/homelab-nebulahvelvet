@@ -146,16 +146,6 @@ spec:
     - to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: gods-eye
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: gods-eye
-      ports:
-        - protocol: TCP
-          port: 4173
-    - to:
-        - namespaceSelector:
-            matchLabels:
               kubernetes.io/metadata.name: longhorn-system
           podSelector:
             matchLabels:

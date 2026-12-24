@@ -22,3 +22,6 @@ spec:
 
   values:
     groupName: api.domeneshop.no
+    image:   # the chart defaults to :latest
+      repository: domeneshop/cert-manager-webhook-domeneshop
+      tag: v1.0.0

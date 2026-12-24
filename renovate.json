@@ -59,10 +59,9 @@
       "semanticCommitScope": "seaweedfs"
     },
     {
-      "description": "The Java major is set by each modpack's Minecraft version (1.20.1 needs 17, 1.21.x needs 21), so no major bumps",
+      "description": "The Java version is set by hand for each modpack (Minecraft 1.20.1 needs 17, 1.21.x needs 21), so it is never updated, in the servers or in the template",
       "matchPackageNames": ["eclipse-temurin"],
-      "matchFileNames": ["cluster/minecraft/**"],
-      "matchUpdateTypes": ["major"],
+      "matchFileNames": ["cluster/minecraft/**", "cluster/template/minecraft-server/**"],
       "enabled": false
     },
     {

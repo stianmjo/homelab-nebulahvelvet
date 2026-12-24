@@ -2,7 +2,8 @@
 # MetalLB, pods using public hostnames). The API/dashboard port (8080, read-only
 # but it lists every route and middleware) is reachable only from
 # traefik-internal, which serves traefik-external.local.net. Metrics (9100) stay
-# closed until a Prometheus exists. Egress open (backends, ForwardAuth, plugins).
+# closed until a Prometheus exists. Egress: API server, public HTTPS (plugins) and the
+# backends below. A new public app needs its pods and port added to allow-egress-backends.
 # kubelet probes are root-owned node traffic and always allowed by kube-network-policies.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -51,3 +52,129 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-egress
+  namespace: traefik-external
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress-dns
+  namespace: traefik-external
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress-apiserver
+  namespace: traefik-external
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 10.0.2.2/32   # kube-apiserver on mpc01 (kubernetes Service endpoint)
+      ports:
+        - protocol: TCP
+          port: 6443
+---
+# Plugins are downloaded at every start; routes that use them fail without it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress-internet
+  namespace: traefik-external
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8       # LAN, HOMELAB, pods, services
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10    # CGNAT (Tailscale and the like)
+              - 169.254.0.0/16   # link-local
+      ports:
+        - protocol: TCP
+          port: 443
+---
+# Pod ports, not Service ports.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress-backends
+  namespace: traefik-external
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:                                 # UI and ForwardAuth
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: authentik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: authentik
+      ports:
+        - protocol: TCP
+          port: 9000
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: hadelandraas
+          podSelector:
+            matchLabels:
+              app: hadelandraas
+      ports:
+        - protocol: TCP
+          port: 80
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: media
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: jellyfin
+      ports:
+        - protocol: TCP
+          port: 8096
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: uptime-kuma
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: uptime-kuma
+      ports:
+        - protocol: TCP
+          port: 3001

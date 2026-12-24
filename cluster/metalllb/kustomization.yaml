@@ -7,3 +7,4 @@ resources:
   - HelmRelease.yaml
   - ipaddresspool.yaml
   - l2advertisement.yaml
+  - networkpolicy.yaml

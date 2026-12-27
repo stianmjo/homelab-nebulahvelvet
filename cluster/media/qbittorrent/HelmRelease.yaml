@@ -26,29 +26,23 @@ spec:
             fsGroup: 1000
             fsGroupChangePolicy: OnRootMismatch
 
-        containers:
-          app:
-            image:
-              repository: lscr.io/linuxserver/qbittorrent
-              tag: 5.1.4-r1-ls435
-            env:
-              TZ: Europe/Oslo
-              PUID: "1000"
-              PGID: "1000"
-              WEBUI_PORT: "8080"
-
-            resources:
-              requests:
-                cpu: 200m
-                memory: 512Mi
-              limits:
-                cpu: "2"
-                memory: 2Gi
-
+        # gluetun starts first and qBittorrent waits for its startup probe (tunnel
+        # and DNS work). Side by side, qBittorrent ran for a few seconds without
+        # VPN or kill switch, and could miss its only try at joining DHT.
+        initContainers:
           gluetun:
             image:
               repository: ghcr.io/qdm12/gluetun
               tag: v3.41.4
+            restartPolicy: Always   # this is what makes an init container a sidecar
+            probes:
+              startup:
+                enabled: true
+                command: ["/gluetun-entrypoint", "healthcheck"]
+                spec:
+                  periodSeconds: 2
+                  timeoutSeconds: 5
+                  failureThreshold: 150   # 5 minutes, then gluetun is restarted
             securityContext:
               runAsUser: 0
               capabilities:
@@ -91,6 +85,25 @@ spec:
               limits:
                 cpu: 500m
                 memory: 512Mi
+
+        containers:
+          app:
+            image:
+              repository: lscr.io/linuxserver/qbittorrent
+              tag: 5.1.4-r1-ls435
+            env:
+              TZ: Europe/Oslo
+              PUID: "1000"
+              PGID: "1000"
+              WEBUI_PORT: "8080"
+
+            resources:
+              requests:
+                cpu: 200m
+                memory: 512Mi
+              limits:
+                cpu: "2"
+                memory: 2Gi
 
     service:
       app:

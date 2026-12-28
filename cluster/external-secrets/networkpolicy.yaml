@@ -1,5 +1,5 @@
 # Tier 2: only the ESO controller can reach proton-relay's secret API (8080);
-# uptime-kuma only reaches the health sidecar (8081). Relay egress is limited
+# uptime-kuma only reaches the health port (8081). Relay egress is limited
 # to DNS and HTTPS to the internet (Proton has no stable IPs).
 #
 # kube-apiserver runs hostNetwork on mpc01. Toward pods on other nodes flannel
